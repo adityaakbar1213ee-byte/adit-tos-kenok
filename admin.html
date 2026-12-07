@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Panel - Adit Tos Kenok</title>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700&family=Rajdhani:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    :root { --bg: #050b1a; --panel: #0b1630; --blue: #00d4ff; --text: #e6f7ff; --muted: #7ea6c8; }
+    body { font-family: 'Rajdhani', sans-serif; background: var(--bg); color: var(--text); padding: 20px; }
+    .container { max-width: 1000px; margin: 0 auto; }
+    h1 { font-family: 'Orbitron', sans-serif; color: var(--blue); text-align: center; margin-bottom: 20px; }
+    table { width: 100%; border-collapse: collapse; background: var(--panel); border-radius: 10px; overflow: hidden; }
+    th, td { padding: 12px 15px; text-align: left; border-bottom: 1px solid rgba(0,212,255,0.1); font-size: 14px; }
+    th { background: rgba(0,212,255,0.1); color: var(--blue); font-family: 'Orbitron', sans-serif; font-size: 12px; letter-spacing: 1px; }
+    tr:hover { background: rgba(0,212,255,0.05); }
+    .status { padding: 4px 8px; border-radius: 4px; font-size: 12px; font-weight: bold; background: #10b981; color: #000; }
+    #login-box { text-align: center; margin-top: 100px; }
+    input { padding: 12px; border-radius: 8px; border: 1px solid var(--blue); background: #000; color: #fff; margin-right: 10px; font-family: 'Rajdhani'; }
+    button { padding: 12px 20px; border-radius: 8px; border: none; background: var(--blue); color: #000; font-weight: bold; cursor: pointer; font-family: 'Orbitron'; }
+    #main-panel { display: none; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>PANEL ORDERAN BOS</h1>
+    
+    <div id="login-box">
+      <input type="password" id="pass" placeholder="Masukkan Password">
+      <button onclick="login()">MASUK</button>
+    </div>
+
+    <div id="main-panel">
+      <button onclick="loadData()" style="margin-bottom: 20px; background: transparent; border: 1px solid var(--blue); color: var(--blue);">REFRESH DATA</button>
+      <table>
+        <thead>
+          <tr>
+            <th>WAKTU</th>
+            <th>JUDUL (NAMA)</th>
+            <th>PESANAN</th>
+            <th>STATUS</th>
+          </tr>
+        </thead>
+        <tbody id="order-list"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    // ==========================================
+    // GANTI BAGIAN INI PAKE USERNAME GITHUB LU!
+    // ==========================================
+    const GITHUB_USER = "username_lu"; 
+    const GITHUB_REPO = "adit-tos-kenok";
+    
+    // Password panel admin lu
+    const ADMIN_PASS = "1213addit"; 
+
+    function login() {
+      const input = document.getElementById("pass").value;
+      if (input === ADMIN_PASS) {
+        document.getElementById("login-box").style.display = "none";
+        document.getElementById("main-panel").style.display = "block";
+        loadData();
+      } else {
+        alert("Password Salah!");
+      }
+    }
+
+    async function loadData() {
+      const tbody = document.getElementById("order-list");
+      tbody.innerHTML = "<tr><td colspan='4'>Memuat data dari GitHub...</td></tr>";
+
+      try {
+        const res = await fetch(`https://api.github.com/repos/${GITHUB_USER}/${GITHUB_REPO}/issues?state=all&per_page=50`);
+        const data = await res.json();
+
+        if (data.length === 0) {
+          tbody.innerHTML = "<tr><td colspan='4'>Belum ada orderan masuk.</td></tr>";
+          return;
+        }
+
+        tbody.innerHTML = data.map(o => {
+          const date = new Date(o.created_at).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' });
+          const rawBody = o.body ? o.body.replace(/\n/g, '<br>') : '';
+          const statusColor = o.state === 'open' ? '#f59e0b' : '#10b981';
+
+          return `
+            <tr>
+              <td>${date}</td>
+              <td><strong><a href="${o.html_url}" target="_blank" style="color:var(--blue);">${o.title}</a></strong></td>
+              <td>${rawBody}</td>
+              <td><span class="status" style="background: ${statusColor};">${o.state.toUpperCase()}</span></td>
+            </tr>
+          `;
+        }).join("");
+      } catch (err) {
+        tbody.innerHTML = "<tr><td colspan='4'>Gagal memuat data. Pastikan Repo lu Public dan Username bener.</td></tr>";
+        console.error(err);
+      }
+    }
+  </script>
+</body>
+</html>
